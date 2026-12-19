@@ -1,7 +1,7 @@
 /* TCMA service worker: app jaisi speed + offline.
    Online ho to hamesha naya version; offline ho to cache se. */
 
-const CACHE = "tcma-v2";
+const CACHE = "tcma-v3";
 
 const SHELL = [
     "./",
@@ -12,12 +12,12 @@ const SHELL = [
     "script.js",
     "logo.png",
     "manifest.webmanifest",
-    "images/school-1.jpg",
-    "images/school-2.jpg",
-    "images/school-3.jpg",
-    "images/school-4.jpg",
-    "images/school-5.jpg",
-    "images/hero-student.webp"
+    "school-1.jpg",
+    "school-2.jpg",
+    "school-3.jpg",
+    "school-4.jpg",
+    "school-5.jpg",
+    "hero-student.webp"
 ];
 
 self.addEventListener("install", (event) => {
