@@ -5922,3 +5922,161 @@ document.addEventListener(
         }, { passive: true });
     }
 })();
+
+
+/* ============================================================
+   PORTAL + ADMIN APP MODE (mobile)
+   bottom tab bar, app bar ka home button
+============================================================ */
+
+(function () {
+    "use strict";
+
+    var isPortal = document.body.classList.contains("portal-page");
+    var isAdmin = document.body.classList.contains("admin-page");
+    if (!isPortal && !isAdmin) return;
+
+    function ready(fn) {
+        if (document.readyState !== "loading") fn();
+        else document.addEventListener("DOMContentLoaded", fn);
+    }
+
+    function makeBar(tabs) {
+        var bar = document.createElement("nav");
+        bar.className = "app-tabbar";
+        bar.setAttribute("aria-label", "App navigation");
+        tabs.forEach(function (t) {
+            var b = document.createElement(t.href ? "a" : "button");
+            if (t.href) b.href = t.href; else b.type = "button";
+            b.className = "app-tab";
+            b.setAttribute("data-tab", t.id);
+            b.innerHTML = '<i class="fa-solid ' + t.icon + '"></i><span>' + t.label + "</span>";
+            if (t.run) b.addEventListener("click", function (e) { e.preventDefault(); t.run(); });
+            bar.appendChild(b);
+        });
+        document.body.appendChild(bar);
+        return bar;
+    }
+
+    function setOn(bar, id) {
+        var all = bar.querySelectorAll(".app-tab");
+        for (var i = 0; i < all.length; i++) {
+            all[i].classList.toggle("on", all[i].getAttribute("data-tab") === id);
+        }
+    }
+
+    function scrollToEl(el) {
+        if (!el) return;
+        var y = el.getBoundingClientRect().top + window.pageYOffset - 74;
+        window.scrollTo({ top: y < 0 ? 0 : y, behavior: "smooth" });
+    }
+
+    /* ---------------- student portal ---------------- */
+
+    function portal() {
+        var cont = document.querySelector(".nav-container");
+        if (cont && !cont.querySelector(".app-head-btn")) {
+            var h = document.createElement("a");
+            h.className = "app-head-btn";
+            h.href = "index.html";
+            h.setAttribute("aria-label", "Home");
+            h.innerHTML = '<i class="fa-solid fa-house"></i>';
+            cont.appendChild(h);
+        }
+
+        function openSvc(id) {
+            var link = document.querySelector('.tcma-service-nav[data-service-target="' + id + '"]') ||
+                       document.querySelector('[data-service-target="' + id + '"]');
+            if (link) link.click();
+        }
+
+        function services() {
+            var secs = document.querySelectorAll(".tcma-service-section");
+            for (var i = 0; i < secs.length; i++) secs[i].classList.remove("tcma-section-open");
+            var dash = document.querySelector(".tcma-portal-dashboard");
+            var gate = document.getElementById("studentVerificationGate");
+            if (dash && !dash.classList.contains("tcma-portal-hidden")) scrollToEl(dash);
+            else scrollToEl(gate);
+            setOn(bar, "services");
+        }
+
+        var bar = makeBar([
+            { id: "home",     href: "index.html", icon: "fa-house",       label: "Home" },
+            { id: "services", icon: "fa-table-cells-large", label: "Services", run: services },
+            { id: "profile",  icon: "fa-user",         label: "Profile",  run: function () { openSvc("studentProfile"); } },
+            { id: "diary",    icon: "fa-book-open",    label: "Diary",    run: function () { openSvc("diary"); } },
+            { id: "notices",  icon: "fa-bell",         label: "Notices",  run: function () { openSvc("notices"); } }
+        ]);
+
+        var map = { studentProfile: "profile", diary: "diary", notices: "notices" };
+
+        function sync() {
+            var open = document.querySelector(".tcma-service-section.tcma-section-open");
+            setOn(bar, open ? (map[open.id] || "services") : "services");
+        }
+
+        sync();
+        var secs = document.querySelectorAll(".tcma-service-section");
+        if ("MutationObserver" in window) {
+            var mo = new MutationObserver(sync);
+            for (var i = 0; i < secs.length; i++) {
+                mo.observe(secs[i], { attributes: true, attributeFilter: ["class"] });
+            }
+        }
+
+        /* student.html#diary jaise link seedha kholo */
+        var hash = (location.hash || "").replace("#", "");
+        if (hash && document.querySelector('[data-service-target="' + hash + '"]')) {
+            setTimeout(function () { openSvc(hash); }, 450);
+        }
+    }
+
+    /* ---------------- admin ---------------- */
+
+    function admin() {
+        var sections = document.querySelectorAll(".admin-section");
+        var ids = [
+            ["Update Categories", "adm-classes"],
+            ["Search Diary", "adm-diary"],
+            ["Saved Class Updates", "adm-updates"],
+            ["Search Students", "adm-students"]
+        ];
+        for (var i = 0; i < sections.length; i++) {
+            var h = sections[i].querySelector("h2");
+            var t = h ? h.textContent : "";
+            for (var j = 0; j < ids.length; j++) {
+                if (t.indexOf(ids[j][0]) !== -1) sections[i].id = ids[j][1];
+            }
+        }
+        var title = document.querySelector(".admin-title");
+        if (title) title.id = "adm-top";
+
+        function go(id) { return function () { scrollToEl(document.getElementById(id)); }; }
+
+        var bar = makeBar([
+            { id: "adm-top",      icon: "fa-gauge-high",      label: "Home",     run: function () { window.scrollTo({ top: 0, behavior: "smooth" }); } },
+            { id: "adm-classes",  icon: "fa-graduation-cap",  label: "Classes",  run: go("adm-classes") },
+            { id: "adm-diary",    icon: "fa-book-open",       label: "Diary",    run: go("adm-diary") },
+            { id: "adm-updates",  icon: "fa-bullhorn",        label: "Updates",  run: go("adm-updates") },
+            { id: "adm-students", icon: "fa-users",           label: "Students", run: go("adm-students") }
+        ]);
+
+        setOn(bar, "adm-top");
+
+        if ("IntersectionObserver" in window) {
+            var io = new IntersectionObserver(function (entries) {
+                entries.forEach(function (en) {
+                    if (en.isIntersecting) setOn(bar, en.target.id);
+                });
+            }, { rootMargin: "-40% 0px -55% 0px" });
+            ["adm-top", "adm-classes", "adm-diary", "adm-updates", "adm-students"].forEach(function (id) {
+                var el = document.getElementById(id);
+                if (el) io.observe(el);
+            });
+        }
+    }
+
+    ready(function () {
+        try { if (isPortal) portal(); else admin(); } catch (e) {}
+    });
+})();
