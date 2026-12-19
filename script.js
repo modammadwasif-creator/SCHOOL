@@ -4648,11 +4648,11 @@ document.addEventListener(
 
 const tcmaGalleryImages = [
 
-    "images/school-1.jpg",
-    "images/school-2.jpg",
-    "images/school-3.jpg",
-    "images/school-4.jpg",
-    "images/school-5.jpg",
+    "school-1.jpg",
+    "school-2.jpg",
+    "school-3.jpg",
+    "school-4.jpg",
+    "school-5.jpg",
     "logo.png",
     "https://i.ibb.co/hxJ1QXNh/3.png",
     "https://i.ibb.co/cKKMbbx8/4.png",
@@ -5550,7 +5550,7 @@ document.addEventListener(
         // ---- mobile design (desktop par CSS se hidden) ----
         var photo = document.createElement("img");
         photo.className = "fx-m-photo";
-        photo.src = "images/hero-student.webp";
+        photo.src = "hero-student.webp";
         photo.alt = "";
         photo.setAttribute("aria-hidden", "true");
         photo.decoding = "async";
