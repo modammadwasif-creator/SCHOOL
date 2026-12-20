@@ -6080,3 +6080,37 @@ document.addEventListener(
         try { if (isPortal) portal(); else admin(); } catch (e) {}
     });
 })();
+
+
+/* ============================================================
+   MOBILE HERO = design image (mockup jaisa) + asli clickable buttons
+============================================================ */
+
+(function () {
+    "use strict";
+
+    function init() {
+        var hero = document.querySelector(".hero");
+        if (!hero || document.querySelector(".fx-m-art")) return;
+
+        var art = document.createElement("div");
+        art.className = "fx-m-art";
+        art.innerHTML =
+            '<img src="hero-mobile.webp" alt="The Citizen Model Academy - Concept-based learning, professional faculty and quality education for a brighter future" decoding="async">' +
+            '<a class="fx-hit fx-hit-1" href="./student.html" aria-label="Student Portal"></a>' +
+            '<a class="fx-hit fx-hit-2" href="#classes" aria-label="Explore Classes"></a>' +
+            '<a class="fx-hit fx-hit-wa" href="#contact" aria-label="WhatsApp"></a>';
+        hero.appendChild(art);
+
+        var wa = document.querySelector(".fx-wa");
+        var hit = art.querySelector(".fx-hit-wa");
+        if (wa && wa.href && hit) {
+            hit.href = wa.href;
+            hit.target = "_blank";
+            hit.rel = "noopener";
+        }
+    }
+
+    if (document.readyState !== "loading") init();
+    else document.addEventListener("DOMContentLoaded", init);
+})();
