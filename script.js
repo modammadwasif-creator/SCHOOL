@@ -6102,6 +6102,16 @@ document.addEventListener(
             '<a class="fx-hit fx-hit-wa" href="#contact" aria-label="WhatsApp"></a>';
         hero.appendChild(art);
 
+        /* image na mile to purana CSS wala hero dikhta rahe */
+        var im = art.querySelector("img");
+        function ok() { document.body.classList.add("fx-art-ok"); }
+        function bad() { art.remove(); }
+        if (im.complete && im.naturalWidth > 0) ok();
+        else {
+            im.addEventListener("load", ok);
+            im.addEventListener("error", bad);
+        }
+
         var wa = document.querySelector(".fx-wa");
         var hit = art.querySelector(".fx-hit-wa");
         if (wa && wa.href && hit) {
