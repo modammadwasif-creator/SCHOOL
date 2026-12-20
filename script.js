@@ -5483,7 +5483,7 @@ document.addEventListener(
 
     /* >>> School ka WhatsApp number yahan likho (country code ke sath, + ke baghair).
            Misal: "923001234567". Khali chhoda to WhatsApp button nahi dikhega. */
-    var TCMA_WHATSAPP = "";
+    var TCMA_WHATSAPP = "923322100970";
 
     var reduce = window.matchMedia &&
         window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -5640,7 +5640,11 @@ document.addEventListener(
             var wa = document.createElement("a");
             wa.className = "fx-fab fx-wa";
             wa.href = "https://wa.me/" + num + "?text=" +
-                encodeURIComponent("Assalam o Alaikum, I would like to know about admission at The Citizen Model Academy.");
+                encodeURIComponent(
+                    "Hello The Citizen Model Academy,\n\n" +
+                    "I would like to get information about admissions, classes and fee details.\n\n" +
+                    "Please guide me. Thank you."
+                );
             wa.target = "_blank";
             wa.rel = "noopener noreferrer";
             wa.setAttribute("aria-label", "Chat on WhatsApp");
@@ -5874,7 +5878,7 @@ document.addEventListener(
         var box = document.createElement("div");
         box.className = "fx-install";
         box.innerHTML =
-            "<span>TCMA app install karo, phone par app ki tarah khulegi</span>" +
+            "<span>Install the TCMA app for a faster, app-like experience</span>" +
             '<button type="button" class="go">Install</button>' +
             '<button type="button" class="x" aria-label="Close">&times;</button>';
         document.body.appendChild(box);
@@ -6098,8 +6102,7 @@ document.addEventListener(
         art.innerHTML =
             '<img src="hero-mobile.webp" alt="The Citizen Model Academy - Concept-based learning, professional faculty and quality education for a brighter future" decoding="async">' +
             '<a class="fx-hit fx-hit-1" href="./student.html" aria-label="Student Portal"></a>' +
-            '<a class="fx-hit fx-hit-2" href="#classes" aria-label="Explore Classes"></a>' +
-            '<a class="fx-hit fx-hit-wa" href="#contact" aria-label="WhatsApp"></a>';
+            '<a class="fx-hit fx-hit-2" href="#classes" aria-label="Explore Classes"></a>';
         hero.appendChild(art);
 
         /* image na mile to purana CSS wala hero dikhta rahe */
@@ -6111,14 +6114,59 @@ document.addEventListener(
             im.addEventListener("load", ok);
             im.addEventListener("error", bad);
         }
+    }
 
-        var wa = document.querySelector(".fx-wa");
-        var hit = art.querySelector(".fx-hit-wa");
-        if (wa && wa.href && hit) {
-            hit.href = wa.href;
-            hit.target = "_blank";
-            hit.rel = "noopener";
-        }
+    if (document.readyState !== "loading") init();
+    else document.addEventListener("DOMContentLoaded", init);
+})();
+
+
+/* ============================================================
+   OFFLINE NOTICE (English)
+   Internet na ho to app khulti hai aur banner dikhata hai
+============================================================ */
+
+(function () {
+    "use strict";
+
+    var bar = null;
+    var timer = null;
+
+    function make() {
+        if (bar) return bar;
+        bar = document.createElement("div");
+        bar.className = "fx-offline";
+        bar.setAttribute("role", "status");
+        bar.setAttribute("aria-live", "polite");
+        bar.innerHTML = '<i class="fa-solid fa-wifi"></i><span></span>';
+        document.body.appendChild(bar);
+        return bar;
+    }
+
+    function show(text, online) {
+        var b = make();
+        b.querySelector("span").textContent = text;
+        b.classList.toggle("online", !!online);
+        b.querySelector("i").className = online ? "fa-solid fa-circle-check" : "fa-solid fa-wifi";
+        requestAnimationFrame(function () { b.classList.add("show"); });
+        clearTimeout(timer);
+    }
+
+    function goOffline() {
+        show("No internet connection. You are viewing saved content.", false);
+    }
+
+    function goOnline() {
+        show("Back online", true);
+        timer = setTimeout(function () {
+            if (bar) bar.classList.remove("show");
+        }, 2600);
+    }
+
+    function init() {
+        window.addEventListener("offline", goOffline);
+        window.addEventListener("online", goOnline);
+        if (navigator.onLine === false) goOffline();
     }
 
     if (document.readyState !== "loading") init();
