@@ -5049,12 +5049,16 @@ body.fx-home .fx-chips {
         background: linear-gradient(90deg, #ffe08a, #f5c04a);
     }
 
-    /* purane floating buttons / install banner tab bar ke upar */
+    /* floating buttons: portal par WhatsApp rahe (tab bar ke upar), admin par nahi */
     body.portal-page .fx-top,
-    body.portal-page .fx-wa,
     body.admin-page .fx-top,
     body.admin-page .fx-wa {
         display: none;
+    }
+
+    body.portal-page .fx-wa {
+        bottom: calc(100px + env(safe-area-inset-bottom));
+        right: 14px;
     }
 }
 
@@ -5160,11 +5164,6 @@ body.fx-home .fx-chips {
         border-radius: 50%;
     }
 
-    /* asli WhatsApp button ki jagah image wala (upar link laga hai) */
-    body.fx-home.fx-art-ok .fx-wa {
-        display: none !important;
-    }
-
     /* asli text screen-reader / SEO ke liye rahe, nazar na aaye */
     body.fx-home.fx-art-ok .hero-content,
     body.fx-home.fx-art-ok .fx-m-photo,
@@ -5187,4 +5186,72 @@ body.fx-home .fx-chips {
     body.fx-home.fx-art-ok .stats-section {
         margin-top: 0;
     }
+}
+
+
+/* ============================================================
+   WHATSAPP BUTTON: scroll par bhi hamesha nazar aaye
+============================================================ */
+
+.fx-wa {
+    position: fixed;
+    z-index: 1400;
+    display: grid !important;
+    place-items: center;
+    background: linear-gradient(180deg, #2ee27a, #17b457);
+    color: #fff;
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, .18), 0 10px 28px rgba(37, 211, 102, .5);
+}
+
+body.admin-page .fx-wa {
+    display: none !important;
+}
+
+/* ============================================================
+   OFFLINE BANNER
+============================================================ */
+
+.fx-offline {
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    top: calc(10px + env(safe-area-inset-top));
+    z-index: 5000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    max-width: 520px;
+    margin: 0 auto;
+    padding: 12px 18px;
+    border-radius: 16px;
+    border: 1px solid rgba(245, 192, 74, .6);
+    background: linear-gradient(180deg, #0a1f5a, #040c28);
+    color: #fff;
+    font-size: 13.5px;
+    font-weight: 500;
+    line-height: 1.35;
+    box-shadow: 0 14px 40px rgba(0, 0, 0, .45);
+    opacity: 0;
+    transform: translateY(-140%);
+    transition: transform .4s ease, opacity .4s ease;
+    pointer-events: none;
+}
+
+.fx-offline i {
+    color: #f5c04a;
+    font-size: 16px;
+}
+
+.fx-offline.show {
+    opacity: 1;
+    transform: none;
+}
+
+.fx-offline.online {
+    border-color: rgba(46, 226, 122, .7);
+}
+
+.fx-offline.online i {
+    color: #2ee27a;
 }
