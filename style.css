@@ -5108,3 +5108,83 @@ body.fx-home .fx-chips {
         mask-composite: intersect;
     }
 }
+
+
+/* ============================================================
+   MOBILE HERO = design image (mockup jaisa)
+============================================================ */
+
+.fx-m-art {
+    display: none;
+}
+
+@media (max-width: 760px) {
+
+    body.fx-home .hero {
+        min-height: 0;
+        padding: 0;
+        background: #040c28;
+    }
+
+    body.fx-home .fx-m-art {
+        display: block;
+        position: relative;
+        width: 100%;
+        z-index: 2;
+    }
+
+    body.fx-home .fx-m-art img {
+        display: block;
+        width: 100%;
+        height: auto;
+        -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 4%, #000 100%);
+        mask-image: linear-gradient(180deg, transparent 0%, #000 4%, #000 100%);
+    }
+
+    body.fx-home .fx-hit {
+        position: absolute;
+        left: 4.1%;
+        width: 57.5%;
+        border-radius: 999px;
+        -webkit-tap-highlight-color: rgba(245, 192, 74, .25);
+    }
+
+    body.fx-home .fx-hit-1 { top: 52.4%; height: 7.2%; }
+    body.fx-home .fx-hit-2 { top: 61.3%; height: 7.2%; }
+
+    body.fx-home .fx-hit-wa {
+        left: 79.5%;
+        top: 89.2%;
+        width: 17.5%;
+        height: 10%;
+        border-radius: 50%;
+    }
+
+    /* asli WhatsApp button ki jagah image wala (upar link laga hai) */
+    body.fx-home .fx-wa {
+        display: none !important;
+    }
+
+    /* asli text screen-reader / SEO ke liye rahe, nazar na aaye */
+    body.fx-home .hero-content,
+    body.fx-home .fx-m-photo,
+    body.fx-home .fx-m-tiles,
+    body.fx-home .fx-m-tag,
+    body.fx-home .fx-m-swoosh,
+    body.fx-home .hero-overlay,
+    body.fx-home .fx-watermark,
+    body.fx-home .fx-ring {
+        position: absolute !important;
+        width: 1px !important;
+        height: 1px !important;
+        overflow: hidden !important;
+        clip: rect(0 0 0 0) !important;
+        clip-path: inset(50%) !important;
+        opacity: 0 !important;
+        pointer-events: none !important;
+    }
+
+    body.fx-home .stats-section {
+        margin-top: 0;
+    }
+}
