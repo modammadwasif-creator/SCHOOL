@@ -5120,20 +5120,20 @@ body.fx-home .fx-chips {
 
 @media (max-width: 760px) {
 
-    body.fx-home .hero {
+    body.fx-home.fx-art-ok .hero {
         min-height: 0;
         padding: 0;
         background: #040c28;
     }
 
-    body.fx-home .fx-m-art {
+    body.fx-home.fx-art-ok .fx-m-art {
         display: block;
         position: relative;
         width: 100%;
         z-index: 2;
     }
 
-    body.fx-home .fx-m-art img {
+    body.fx-home.fx-art-ok .fx-m-art img {
         display: block;
         width: 100%;
         height: auto;
@@ -5161,19 +5161,19 @@ body.fx-home .fx-chips {
     }
 
     /* asli WhatsApp button ki jagah image wala (upar link laga hai) */
-    body.fx-home .fx-wa {
+    body.fx-home.fx-art-ok .fx-wa {
         display: none !important;
     }
 
     /* asli text screen-reader / SEO ke liye rahe, nazar na aaye */
-    body.fx-home .hero-content,
-    body.fx-home .fx-m-photo,
-    body.fx-home .fx-m-tiles,
-    body.fx-home .fx-m-tag,
-    body.fx-home .fx-m-swoosh,
-    body.fx-home .hero-overlay,
-    body.fx-home .fx-watermark,
-    body.fx-home .fx-ring {
+    body.fx-home.fx-art-ok .hero-content,
+    body.fx-home.fx-art-ok .fx-m-photo,
+    body.fx-home.fx-art-ok .fx-m-tiles,
+    body.fx-home.fx-art-ok .fx-m-tag,
+    body.fx-home.fx-art-ok .fx-m-swoosh,
+    body.fx-home.fx-art-ok .hero-overlay,
+    body.fx-home.fx-art-ok .fx-watermark,
+    body.fx-home.fx-art-ok .fx-ring {
         position: absolute !important;
         width: 1px !important;
         height: 1px !important;
@@ -5184,7 +5184,7 @@ body.fx-home .fx-chips {
         pointer-events: none !important;
     }
 
-    body.fx-home .stats-section {
+    body.fx-home.fx-art-ok .stats-section {
         margin-top: 0;
     }
 }
