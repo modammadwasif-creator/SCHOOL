@@ -1,28 +1,32 @@
-/* TCMA service worker: app jaisi speed + offline.
-   Online ho to hamesha naya version; offline ho to cache se. */
+/* TCMA service worker: app jaisi speed + offline support.
+   Online ho to hamesha naya version, offline ho to saved copy,
+   aur kuch bhi saved na ho to offline.html (English). */
 
-const CACHE = "tcma-v3";
+const CACHE = "tcma-v4";
 
 const SHELL = [
     "./",
     "index.html",
     "student.html",
     "admin.html",
+    "offline.html",
     "style.css",
     "script.js",
     "logo.png",
     "manifest.webmanifest",
+    "hero-mobile.webp",
+    "hero-student.webp",
     "school-1.jpg",
     "school-2.jpg",
     "school-3.jpg",
     "school-4.jpg",
-    "school-5.jpg",
-    "hero-student.webp"
+    "school-5.jpg"
 ];
 
 self.addEventListener("install", (event) => {
     event.waitUntil(
         caches.open(CACHE)
+            // ek file na mile (404) to baqi phir bhi save hon
             .then((cache) => Promise.allSettled(SHELL.map((u) => cache.add(u))))
             .then(() => self.skipWaiting())
     );
@@ -36,6 +40,25 @@ self.addEventListener("activate", (event) => {
     );
 });
 
+async function offlineFallback(req) {
+    const cache = await caches.open(CACHE);
+    const hit = await cache.match(req, { ignoreSearch: true });
+    if (hit) return hit;
+
+    if (req.mode === "navigate") {
+        // pehle isi page ka saved version, phir offline page
+        const page = await cache.match(new URL(req.url).pathname.split("/").pop() || "index.html", { ignoreSearch: true });
+        if (page) return page;
+        const off = await cache.match("offline.html");
+        if (off) return off;
+    }
+
+    return new Response("No internet connection.", {
+        status: 503,
+        headers: { "Content-Type": "text/plain; charset=utf-8" }
+    });
+}
+
 self.addEventListener("fetch", (event) => {
     const req = event.request;
     if (req.method !== "GET") return;
@@ -43,10 +66,8 @@ self.addEventListener("fetch", (event) => {
     const url = new URL(req.url);
     if (!/^https?:$/.test(url.protocol)) return;
 
-    const sameOrigin = url.origin === self.location.origin;
-
-    if (sameOrigin) {
-        // network-first: update turant dikhe, offline mein cache
+    if (url.origin === self.location.origin) {
+        // network-first: online ho to naya, offline ho to saved copy
         event.respondWith(
             fetch(req)
                 .then((res) => {
@@ -56,7 +77,7 @@ self.addEventListener("fetch", (event) => {
                     }
                     return res;
                 })
-                .catch(() => caches.match(req).then((hit) => hit || caches.match("index.html")))
+                .catch(() => offlineFallback(req))
         );
         return;
     }
@@ -72,7 +93,7 @@ self.addEventListener("fetch", (event) => {
                     }
                     return res;
                 })
-                .catch(() => hit);
+                .catch(() => hit || new Response("", { status: 504 }));
             return hit || net;
         })
     );
