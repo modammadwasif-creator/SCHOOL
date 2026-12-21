@@ -5550,11 +5550,27 @@ document.addEventListener(
         // ---- mobile design (desktop par CSS se hidden) ----
         var photo = document.createElement("img");
         photo.className = "fx-m-photo";
-        photo.src = "hero-student.webp";
+        var wide = window.innerWidth > 760;
+        photo.src = wide ? "hero-desktop.webp" : "hero-student.webp";
+        photo.onerror = function () {
+            photo.onerror = null;
+            photo.src = "hero-student.webp";
+        };
         photo.alt = "";
         photo.setAttribute("aria-hidden", "true");
         photo.decoding = "async";
         hero.insertBefore(photo, hero.firstChild);
+
+        if (wide && !hero.querySelector(".fx-d-book")) {
+            var book = document.createElement("img");
+            book.className = "fx-d-book";
+            book.src = "hero-book.webp";
+            book.alt = "";
+            book.setAttribute("aria-hidden", "true");
+            book.decoding = "async";
+            book.onerror = function () { book.remove(); };
+            hero.insertBefore(book, hero.firstChild);
+        }
 
         var content = hero.querySelector(".hero-content");
         if (content && !content.querySelector(".fx-m-tiles")) {
@@ -6096,6 +6112,7 @@ document.addEventListener(
     function init() {
         var hero = document.querySelector(".hero");
         if (!hero || document.querySelector(".fx-m-art")) return;
+        if (window.innerWidth > 760) return;
 
         var art = document.createElement("div");
         art.className = "fx-m-art";
@@ -6122,17 +6139,36 @@ document.addEventListener(
 
 
 /* ============================================================
-   OFFLINE NOTICE (English)
-   Internet na ho to app khulti hai aur banner dikhata hai
+   OFFLINE SCREEN + BANNER (English)
+   Net na ho to app khulte hi "No Internet" screen dikhti hai,
+   "Continue" par saved content khulta hai aur banner rehta hai.
 ============================================================ */
 
 (function () {
     "use strict";
 
     var bar = null;
+    var screen = null;
     var timer = null;
+    var offline = false;
 
-    function make() {
+    /* asli internet check: ?ping wali request service worker cache se nahi deta */
+    function probe(done) {
+        var ctrl = ("AbortController" in window) ? new AbortController() : null;
+        var t = setTimeout(function () { if (ctrl) ctrl.abort(); }, 4500);
+        fetch("manifest.webmanifest?ping=" + Date.now(), {
+            cache: "no-store",
+            signal: ctrl ? ctrl.signal : undefined
+        }).then(function (r) {
+            clearTimeout(t);
+            done(!!(r && r.ok));
+        }).catch(function () {
+            clearTimeout(t);
+            done(false);
+        });
+    }
+
+    function makeBar() {
         if (bar) return bar;
         bar = document.createElement("div");
         bar.className = "fx-offline";
@@ -6143,8 +6179,8 @@ document.addEventListener(
         return bar;
     }
 
-    function show(text, online) {
-        var b = make();
+    function showBar(text, online) {
+        var b = makeBar();
         b.querySelector("span").textContent = text;
         b.classList.toggle("online", !!online);
         b.querySelector("i").className = online ? "fa-solid fa-circle-check" : "fa-solid fa-wifi";
@@ -6152,21 +6188,87 @@ document.addEventListener(
         clearTimeout(timer);
     }
 
-    function goOffline() {
-        show("No internet connection. You are viewing saved content.", false);
+    function hideScreen() {
+        if (screen) screen.classList.remove("show");
+        document.documentElement.classList.remove("fx-noscroll");
+    }
+
+    function showScreen() {
+        if (!screen) {
+            screen = document.createElement("div");
+            screen.className = "fx-offscreen";
+            screen.setAttribute("role", "alertdialog");
+            screen.setAttribute("aria-label", "No internet connection");
+            screen.innerHTML =
+                '<div class="fx-offcard">' +
+                '<img src="logo.png" alt="The Citizen Model Academy logo">' +
+                '<div class="fx-officon"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 8.8a15 15 0 0 1 20 0"/><path d="M5 12.5a10 10 0 0 1 14 0"/><path d="M8.5 16a5 5 0 0 1 7 0"/><circle cx="12" cy="19.5" r="1" fill="currentColor"/><path d="M3 3l18 18"/></svg></div>' +
+                "<span>YOU ARE OFFLINE</span>" +
+                "<h2>No Internet Connection</h2>" +
+                "<p>We could not reach the internet. Please check your Wi-Fi or mobile data and try again. " +
+                "You can also continue with the saved content.</p>" +
+                '<button type="button" class="fx-off-retry">Try Again</button>' +
+                '<button type="button" class="fx-off-continue">Continue with Saved Content</button>' +
+                '<small class="fx-off-msg"></small>' +
+                "</div>";
+            document.body.appendChild(screen);
+
+            screen.querySelector(".fx-off-continue").addEventListener("click", function () {
+                try { sessionStorage.setItem("tcmaOfflineSeen", "1"); } catch (e) {}
+                hideScreen();
+                showBar("No internet connection. You are viewing saved content.", false);
+            });
+
+            screen.querySelector(".fx-off-retry").addEventListener("click", function () {
+                var msg = screen.querySelector(".fx-off-msg");
+                msg.textContent = "Checking connection\u2026";
+                probe(function (ok) {
+                    if (ok) location.reload();
+                    else msg.textContent = "Still offline. Please check your Wi-Fi or mobile data.";
+                });
+            });
+        }
+        screen.querySelector(".fx-off-msg").textContent = "";
+        document.documentElement.classList.add("fx-noscroll");
+        requestAnimationFrame(function () { screen.classList.add("show"); });
+    }
+
+    function seen() {
+        try { return sessionStorage.getItem("tcmaOfflineSeen") === "1"; } catch (e) { return false; }
+    }
+
+    function goOffline(first) {
+        offline = true;
+        if (first && !seen()) showScreen();
+        else showBar("No internet connection. You are viewing saved content.", false);
     }
 
     function goOnline() {
-        show("Back online", true);
+        var was = offline;
+        offline = false;
+        hideScreen();
+        try { sessionStorage.removeItem("tcmaOfflineSeen"); } catch (e) {}
+        if (!was) return;
+        showBar("Back online", true);
         timer = setTimeout(function () {
             if (bar) bar.classList.remove("show");
         }, 2600);
     }
 
+    function check(first) {
+        probe(function (ok) {
+            if (ok) { if (offline) goOnline(); }
+            else if (!offline) goOffline(first);
+        });
+    }
+
     function init() {
-        window.addEventListener("offline", goOffline);
-        window.addEventListener("online", goOnline);
-        if (navigator.onLine === false) goOffline();
+        window.addEventListener("offline", function () { check(false); });
+        window.addEventListener("online", function () { check(false); });
+        document.addEventListener("visibilitychange", function () {
+            if (!document.hidden) check(false);
+        });
+        check(true);
     }
 
     if (document.readyState !== "loading") init();
