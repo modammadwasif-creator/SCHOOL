@@ -5465,3 +5465,66 @@ body.admin-page .fx-wa {
         margin-top: 14px;
     }
 }
+
+
+/* ID card: photo ke sath name overlap fix */
+.id-card-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 16px;
+    align-items: start;
+}
+
+.id-card-body .id-card-photo {
+    grid-column: 2;
+    grid-row: 1;
+    float: none;
+    width: 96px;
+    height: 112px;
+    margin: 0 0 16px;
+}
+
+.id-card-body .id-number {
+    grid-column: 1;
+    grid-row: 1;
+    align-self: center;
+    margin: 0 0 16px;
+    font-size: 21px;
+    white-space: nowrap;
+}
+
+.id-card-body .id-card-info {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    min-width: 0;
+}
+
+.id-card-info div {
+    align-items: flex-start;
+}
+
+.id-card-info span:first-child {
+    flex: 0 0 auto;
+}
+
+.id-card-info span:last-child {
+    text-align: right;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+@media (max-width: 420px) {
+    .id-card-body {
+        padding: 18px;
+        column-gap: 12px;
+    }
+
+    .id-card-body .id-card-photo {
+        width: 84px;
+        height: 100px;
+    }
+
+    .id-card-body .id-number {
+        font-size: 18px;
+    }
+}
