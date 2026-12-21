@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="theme-color" content="#071b3a">
+    <meta name="robots" content="noindex, nofollow">
     <title>No Internet Connection | The Citizen Model Academy</title>
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -126,18 +127,45 @@
         </p>
 
         <div class="actions">
-            <button class="primary" type="button" onclick="location.reload()">Try Again</button>
+            <button class="primary" id="retry" type="button">Try Again</button>
             <a class="secondary" href="index.html">Open Saved Home Page</a>
         </div>
 
-        <p class="status" id="status">Waiting for connection&hellip;</p>
+        <p class="status" id="status">Checking connection&hellip;</p>
     </main>
 
     <script>
-        // Internet wapas aate hi page khud reload ho jaye
-        window.addEventListener("online", function () {
-            document.getElementById("status").textContent = "Back online. Loading\u2026";
-            setTimeout(function () { location.reload(); }, 500);
+        // Real internet check. Agar internet hai to seedha home page par bhej do.
+        var statusEl = document.getElementById("status");
+
+        function check(done) {
+            var ctrl = ("AbortController" in window) ? new AbortController() : null;
+            var t = setTimeout(function () { if (ctrl) ctrl.abort(); }, 5000);
+            fetch("index.html?ping=" + Date.now(), { cache: "no-store", signal: ctrl ? ctrl.signal : undefined })
+                .then(function (r) { clearTimeout(t); done(r && r.ok); })
+                .catch(function () { clearTimeout(t); done(false); });
+        }
+
+        function goHome() {
+            statusEl.textContent = "You are online. Opening the website\u2026";
+            location.replace("index.html");
+        }
+
+        function tryAgain() {
+            statusEl.textContent = "Checking connection\u2026";
+            check(function (ok) {
+                if (ok) goHome();
+                else statusEl.textContent = "Still offline. Please check your Wi-Fi or mobile data.";
+            });
+        }
+
+        document.getElementById("retry").addEventListener("click", tryAgain);
+        window.addEventListener("online", tryAgain);
+
+        // Page khulte hi check: net on ho to yahan rukna nahi
+        check(function (ok) {
+            if (ok) goHome();
+            else statusEl.textContent = "Waiting for connection\u2026";
         });
     </script>
 
