@@ -2,7 +2,7 @@
    Online ho to hamesha naya version, offline ho to saved copy,
    aur kuch bhi saved na ho to offline.html (English). */
 
-const CACHE = "tcma-v6";
+const CACHE = "tcma-v7";
 
 const SHELL = [
     "./",
@@ -78,7 +78,8 @@ self.addEventListener("fetch", (event) => {
     if (url.origin === self.location.origin) {
         // network-first: online ho to naya, offline ho to saved copy
         event.respondWith(
-            fetch(req)
+            // no-cache: browser ki purani HTTP cache ke bajaye hamesha server se naya check
+            fetch(req, { cache: "no-cache" })
                 .then((res) => {
                     if (res && res.ok) {
                         const copy = res.clone();
