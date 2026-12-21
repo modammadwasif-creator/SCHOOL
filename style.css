@@ -5255,3 +5255,213 @@ body.admin-page .fx-wa {
 .fx-offline.online i {
     color: #2ee27a;
 }
+
+
+/* ============================================================
+   OFFLINE FULL SCREEN
+============================================================ */
+
+.fx-noscroll,
+.fx-noscroll body {
+    overflow: hidden;
+}
+
+.fx-offscreen {
+    position: fixed;
+    inset: 0;
+    z-index: 9000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    background:
+        radial-gradient(circle at 80% 10%, rgba(52, 102, 232, .45), transparent 55%),
+        linear-gradient(180deg, #040c28 0%, #0a1f5a 100%);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity .35s ease, visibility .35s ease;
+}
+
+.fx-offscreen.show {
+    opacity: 1;
+    visibility: visible;
+}
+
+.fx-offcard {
+    width: 100%;
+    max-width: 420px;
+    padding: 32px 22px 26px;
+    border-radius: 28px;
+    border: 1px solid rgba(245, 192, 74, .45);
+    background: rgba(4, 12, 40, .75);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, .45);
+    color: #fff;
+    text-align: center;
+}
+
+.fx-offcard img {
+    width: 88px;
+    height: 88px;
+    margin: 0 auto 16px;
+    display: block;
+    border-radius: 22px;
+    object-fit: cover;
+    box-shadow: 0 0 0 2px rgba(245, 192, 74, .7);
+}
+
+.fx-officon {
+    width: 56px;
+    height: 56px;
+    margin: 0 auto 12px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    border: 1px solid rgba(245, 192, 74, .6);
+    color: #f5c04a;
+    font-size: 24px;
+}
+
+.fx-offcard span {
+    color: #f5c04a;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 3px;
+}
+
+.fx-offcard h2 {
+    margin: 8px 0 10px;
+    color: #fff;
+    font-family: "Playfair Display", Georgia, serif;
+    font-size: 27px;
+    line-height: 1.15;
+}
+
+.fx-offcard p {
+    color: #dbe6ff;
+    font-size: 14.5px;
+    line-height: 1.6;
+}
+
+.fx-offcard button {
+    display: block;
+    width: 100%;
+    margin-top: 12px;
+    padding: 14px 18px;
+    border-radius: 999px;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.fx-off-retry {
+    margin-top: 22px !important;
+    border: 0;
+    color: #1a1200;
+    background: linear-gradient(180deg, #ffe9a0 0%, #f5c04a 55%, #d99a1a 100%);
+    box-shadow: 0 8px 20px rgba(245, 192, 74, .35);
+}
+
+.fx-off-continue {
+    color: #fff;
+    border: 1.5px solid rgba(255, 255, 255, .5);
+    background: transparent;
+}
+
+.fx-off-msg {
+    display: block;
+    min-height: 18px;
+    margin-top: 14px;
+    color: #9fb2da;
+    font-size: 12.5px;
+}
+
+
+/* ============================================================
+   LAPTOP HERO = mockup jaisi bari photo + kitab
+============================================================ */
+
+.fx-d-book {
+    display: none;
+}
+
+@media (min-width: 761px) {
+
+    body.fx-home .fx-m-photo {
+        top: 0;
+        bottom: 0;
+        right: 0;
+        width: auto;
+        height: 100%;
+        max-width: 50vw;
+        object-fit: contain;
+        object-position: right bottom;
+        z-index: 1;
+        -webkit-mask-image: none;
+        mask-image: none;
+    }
+
+    body.fx-home .fx-d-book {
+        display: block;
+        position: absolute;
+        left: 0;
+        bottom: 0;
+        width: clamp(260px, 27vw, 480px);
+        height: auto;
+        z-index: 1;
+        pointer-events: none;
+        user-select: none;
+    }
+
+    body.fx-home .hero-content,
+    body.fx-home .fx-m-tiles,
+    body.fx-home .fx-m-tag {
+        position: relative;
+        z-index: 3;
+    }
+}
+
+
+/* laptop: hero ek screen mein fit (kam height wali screens) */
+@media (min-width: 761px) and (max-height: 860px) {
+
+    body.fx-home .hero {
+        min-height: calc(100vh - 128px);
+        padding-top: 22px;
+        padding-bottom: 18px;
+    }
+
+    body.fx-home .hero-small {
+        margin-bottom: 12px;
+        padding: 7px 18px 7px 13px;
+        font-size: 14px;
+    }
+
+    body.fx-home .hero-content h2 {
+        font-size: clamp(42px, 8.6vh, 70px);
+        line-height: 1.05;
+        margin-bottom: 12px;
+    }
+
+    body.fx-home .hero-content p {
+        margin-bottom: 18px;
+        font-size: 16.5px;
+    }
+
+    body.fx-home .hero-buttons .btn {
+        min-height: 46px;
+        padding-block: 11px;
+    }
+
+    body.fx-home .fx-m-tiles {
+        margin-top: 20px;
+    }
+
+    body.fx-home .fx-m-tiles > div {
+        padding: 12px 6px;
+        gap: 6px;
+    }
+
+    body.fx-home .fx-m-tag {
+        margin-top: 14px;
+    }
+}
