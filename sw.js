@@ -2,7 +2,7 @@
    Online ho to hamesha naya version, offline ho to saved copy,
    aur kuch bhi saved na ho to offline.html (English). */
 
-const CACHE = "tcma-v4";
+const CACHE = "tcma-v7";
 
 const SHELL = [
     "./",
@@ -16,6 +16,8 @@ const SHELL = [
     "manifest.webmanifest",
     "hero-mobile.webp",
     "hero-student.webp",
+    "hero-desktop.webp",
+    "hero-book.webp",
     "school-1.jpg",
     "school-2.jpg",
     "school-3.jpg",
@@ -66,10 +68,18 @@ self.addEventListener("fetch", (event) => {
     const url = new URL(req.url);
     if (!/^https?:$/.test(url.protocol)) return;
 
+    // internet check (?ping=...): sirf network, kabhi cache nahi.
+    // Net na ho to ye fail hona chahiye taake page sahi pehchane.
+    if (url.origin === self.location.origin && url.searchParams.has("ping")) {
+        event.respondWith(fetch(req, { cache: "no-store" }));
+        return;
+    }
+
     if (url.origin === self.location.origin) {
         // network-first: online ho to naya, offline ho to saved copy
         event.respondWith(
-            fetch(req)
+            // no-cache: browser ki purani HTTP cache ke bajaye hamesha server se naya check
+            fetch(req, { cache: "no-cache" })
                 .then((res) => {
                     if (res && res.ok) {
                         const copy = res.clone();
