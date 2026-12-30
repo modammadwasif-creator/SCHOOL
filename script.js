@@ -2,14 +2,56 @@
    TCMA - COMPLETE SHARED JAVASCRIPT
    Student Portal + Admin + Class Timetable
 ============================================================ */
+const API_BASE = "http://127.0.0.1:8000/api";
 
+function showToast(message, type = "error") {
+    let box = document.getElementById("tcmaToastBox");
+    if (!box) {
+        box = document.createElement("div");
+        box.id = "tcmaToastBox";
+        box.style.cssText = "position:fixed;top:20px;right:20px;z-index:100000;display:flex;flex-direction:column;gap:10px;";
+        document.body.appendChild(box);
+        const style = document.createElement("style");
+        style.textContent = "@keyframes tcmaToastIn{from{opacity:0;transform:translateX(40px)}to{opacity:1;transform:translateX(0)}} .tcma-toast{transition:transform .25s ease,box-shadow .25s ease;animation:tcmaToastIn .35s ease;} .tcma-toast:hover{transform:translateY(-3px) scale(1.02);box-shadow:0 18px 40px rgba(0,0,0,.25)!important;}";
+        document.head.appendChild(style);
+    }
+    const toast = document.createElement("div");
+    toast.className = "tcma-toast";
+    const ok = type === "success";
+    toast.style.cssText = `display:flex;align-items:center;gap:12px;background:${ok ? "#052e16" : "#450a0a"};color:#fff;padding:14px 18px;border-radius:14px;box-shadow:0 12px 32px rgba(0,0,0,.28);font-family:inherit;font-weight:600;max-width:360px;cursor:pointer;`;
+    toast.innerHTML = `<span style="width:30px;height:30px;flex:0 0 30px;border-radius:50%;background:${ok ? "#22c55e" : "#ef4444"};display:flex;align-items:center;justify-content:center;font-size:17px;">${ok ? "✓" : "!"}</span><span>${message}</span>`;
+    box.appendChild(toast);
+    let timer = setTimeout(() => toast.remove(), 3500);
+    toast.addEventListener("mouseenter", () => clearTimeout(timer));
+    toast.addEventListener("mouseleave", () => { timer = setTimeout(() => toast.remove(), 1500); });
+    toast.addEventListener("click", () => toast.remove());
+}
+
+function showConfirmModal(message, confirmText = "Delete") {
+    return new Promise(resolve => {
+        const overlay = document.createElement("div");
+        overlay.style.cssText = "position:fixed;inset:0;background:rgba(6,24,48,.55);display:flex;align-items:center;justify-content:center;z-index:99999;padding:20px;";
+        overlay.innerHTML = `<div style="background:#fff;border-radius:16px;max-width:420px;width:100%;padding:28px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.3);font-family:inherit;">
+            <div style="width:56px;height:56px;border-radius:50%;background:#fee2e2;color:#dc2626;display:flex;align-items:center;justify-content:center;margin:0 auto 16px;font-size:26px;font-weight:700;">!</div>
+            <h3 style="margin:0 0 8px;color:#0b2a4a;">Are you sure?</h3>
+            <p style="margin:0 0 22px;color:#475569;">${message}</p>
+            <div style="display:flex;gap:12px;justify-content:center;">
+                <button id="tcmaConfirmCancel" style="padding:11px 22px;border-radius:10px;border:1px solid #cbd5e1;background:#fff;color:#334155;cursor:pointer;font-weight:600;">Cancel</button>
+                <button id="tcmaConfirmOk" style="padding:11px 22px;border-radius:10px;border:none;background:#dc2626;color:#fff;cursor:pointer;font-weight:600;">${confirmText}</button>
+            </div></div>`;
+        document.body.appendChild(overlay);
+        const done = value => { overlay.remove(); resolve(value); };
+        overlay.querySelector("#tcmaConfirmCancel").onclick = () => done(false);
+        overlay.querySelector("#tcmaConfirmOk").onclick = () => done(true);
+        overlay.addEventListener("click", e => { if (e.target === overlay) done(false); });
+    });
+}
 "use strict";
 
 /* ============================================================
    SETTINGS
 ============================================================ */
 
-const ADMIN_PASSWORD = "TCMA-admin";
 
 const TCMA_CLASSES = [
     "Play Group",
@@ -175,41 +217,41 @@ function saveStudents(students) {
    CLASS UPDATE STORAGE
 ============================================================ */
 
-function getClassUpdates() {
+let apiClassUpdates = [];
 
-    try {
-
-        const data =
-            localStorage.getItem(STORAGE.updates);
-
-        if (!data) {
-            return [];
-        }
-
-        const updates = JSON.parse(data);
-
-        return Array.isArray(updates)
-            ? updates
-            : [];
-
-    } catch (error) {
-
-        console.error(error);
-
-        return [];
-
-    }
-
+function mapApiClassUpdate(item) {
+    return {
+        id: String(item.id),
+        className: item.class_name,
+        category: item.category,
+        subject: item.subject || "",
+        details: item.details,
+        date: (item.update_date || "").slice(0, 10),
+        createdAt: item.created_at || ""
+    };
 }
 
+async function loadClassUpdatesFromApi() {
+    try {
+        const response = await fetch(API_BASE + "/class-updates", {headers: {"Accept":"application/json"}});
+        if (!response.ok) throw new Error("load failed");
+        const data = await response.json();
+        apiClassUpdates = data.map(mapApiClassUpdate);
+    } catch (e) {
+        apiClassUpdates = [];
+    }
+    if (document.getElementById("adminSavedUpdates")) renderAdminSavedUpdates();
+    if (typeof searchAdminDiary === "function" && document.getElementById("adminDiaryResults")) searchAdminDiary();
+    updateStats();
+    return apiClassUpdates;
+}
+
+function getClassUpdates() {
+    return apiClassUpdates;
+}
 
 function saveClassUpdates(updates) {
-
-    localStorage.setItem(
-        STORAGE.updates,
-        JSON.stringify(updates)
-    );
-
+    apiClassUpdates = updates;
 }
 
 
@@ -234,45 +276,45 @@ function cloneDefaultTimetable() {
 }
 
 
+let apiTimetables = {};
+
 function getTimetables() {
-
-    try {
-
-        const data =
-            localStorage.getItem(
-                STORAGE.timetables
-            );
-
-        if (!data) {
-            return {};
-        }
-
-        const timetables =
-            JSON.parse(data);
-
-        return timetables &&
-            typeof timetables === "object"
-            ? timetables
-            : {};
-
-    } catch (error) {
-
-        console.error(error);
-
-        return {};
-
-    }
-
+    return apiTimetables;
 }
 
-
 function saveTimetables(timetables) {
+    apiTimetables = timetables;
+}
 
-    localStorage.setItem(
-        STORAGE.timetables,
-        JSON.stringify(timetables)
-    );
+async function loadTimetablesFromApi() {
+    try {
+        const response = await fetch(API_BASE + "/timetables", {headers: {"Accept":"application/json"}});
+        if (!response.ok) throw new Error("load failed");
+        const rows = await response.json();
+        rows.forEach(row => {
+            if (!apiTimetables[row.class_name]) apiTimetables[row.class_name] = cloneDefaultTimetable();
+            if (apiTimetables[row.class_name][row.day]) {
+                apiTimetables[row.class_name][row.day][row.period_no - 1] = row.subject;
+            }
+        });
+    } catch (e) {}
+    const studentClass = document.getElementById("studentTimetableClass")?.value;
+    if (studentClass && typeof renderStudentTimetable === "function") renderStudentTimetable(studentClass);
+}
 
+async function saveTimetableToApi(className, timetable) {
+    const rows = [];
+    TCMA_TIMETABLE_DAYS.forEach(day => {
+        (timetable[day] || []).forEach((subject, index) => {
+            if (subject) rows.push({day: day, period_no: index + 1, subject: subject});
+        });
+    });
+    const response = await fetch(API_BASE + "/timetables/bulk", {
+        method: "POST",
+        headers: {"Accept":"application/json","Content-Type":"application/json","Authorization":"Bearer " + adminToken()},
+        body: JSON.stringify({class_name: className, rows: rows})
+    });
+    if (!response.ok) throw new Error("save failed");
 }
 
 
@@ -638,6 +680,38 @@ function setupCampusSelector() {
    ADMISSION FORM
 ============================================================ */
 
+function mapApiStudent(saved, photo = "") {
+
+    return {
+        dbId: saved.id,
+        id: saved.student_code,
+        name: saved.name,
+        father: saved.father_name || "",
+        gender: saved.gender || "",
+        className: saved.class_name,
+        section: saved.section || "",
+        school: "TCMA School",
+        campus: saved.campus || "",
+        phone: saved.phone || "",
+        message: saved.message || "",
+        photo: photo || (saved.photo_path
+            ? "http://127.0.0.1:8000/storage/" + saved.photo_path
+            : ""),
+        date: saved.admission_date || new Date().toISOString(),
+        announcements: [],
+        exams: [],
+        results: [],
+        achievements: [],
+        homework: [],
+        remarks: [],
+        importantDates: [],
+        notifications: [],
+        attendance: {}
+    };
+
+}
+
+
 function setupAdmissionForm() {
 
     const form =
@@ -777,59 +851,55 @@ function setupAdmissionForm() {
             const photo =
                 await getPhoto(photoFile);
 
-            const student = {
+            const formData = new FormData();
+            formData.append("name", studentName);
+            formData.append("father_name", fatherName);
+            formData.append("gender", gender || "");
+            formData.append("class_name", studentClass);
+            formData.append("section", section || "");
+            formData.append("campus", campus);
+            formData.append("phone", phone);
+            formData.append("message", message || "");
 
-                id: generateStudentID(),
+            if (photoFile) {
+                formData.append("photo", photoFile);
+            }
 
-                name: studentName,
+            let student;
 
-                father: fatherName,
+            try {
 
-                gender: gender,
+                const response = await fetch(
+                    API_BASE + "/students",
+                    {
+                        method: "POST",
+                        headers: {
+                            "Accept": "application/json"
+                        },
+                        body: formData
+                    }
+                );
 
-                className: studentClass,
+                if (!response.ok) {
+                    throw new Error("Admission could not be saved.");
+                }
 
-                section: section,
+                const saved = await response.json();
+                student = mapApiStudent(saved, photo);
 
-                school: "TCMA School",
+            } catch (error) {
 
-                campus: campus,
+                console.error(error);
 
-                phone: phone,
+                showFormMessage(
+                    "successMessage",
+                    "Could not connect to the server. Please try again later.",
+                    "error"
+                );
 
-                message: message,
+                return;
 
-                photo: photo,
-
-                date:
-                    new Date().toISOString(),
-
-                announcements: [],
-
-                exams: [],
-
-                results: [],
-
-                achievements: [],
-
-                homework: [],
-
-                remarks: [],
-
-                importantDates: [],
-
-                notifications: [],
-
-                attendance: {}
-
-            };
-
-            const students =
-                getStudents();
-
-            students.push(student);
-
-            saveStudents(students);
+            }
 
             showFormMessage(
                 "successMessage",
@@ -1044,6 +1114,7 @@ function downloadID() {
                 card,
                 {
                     scale: 2,
+                    useCORS: true,
                     backgroundColor:
                         "#ffffff"
                 }
@@ -1072,7 +1143,7 @@ function downloadID() {
 
             console.error(error);
 
-            alert(
+            showToast(
                 "Unable to download ID card right now."
             );
 
@@ -1140,6 +1211,7 @@ function shareID() {
                 card,
                 {
                     scale: 2,
+                    useCORS: true,
                     backgroundColor:
                         "#ffffff"
                 }
@@ -1197,6 +1269,9 @@ function shareID() {
    STUDENT LOGIN
 ============================================================ */
 
+let lastLookupStudent = null;
+
+
 function setupStudentLogin() {
 
     const form =
@@ -1210,7 +1285,7 @@ function setupStudentLogin() {
 
     form.addEventListener(
         "submit",
-        function (event) {
+        async function (event) {
 
             event.preventDefault();
 
@@ -1229,25 +1304,52 @@ function setupStudentLogin() {
                     "loginPhone"
                 )?.value.trim();
 
-            const students =
-                getStudents();
+            let student = null;
 
-            const student =
-                students.find(item =>
+            try {
 
-                    item.name.toLowerCase() ===
-                    name.toLowerCase()
-
-                    &&
-
-                    item.father.toLowerCase() ===
-                    father.toLowerCase()
-
-                    &&
-
-                    item.phone === phone
-
+                const response = await fetch(
+                    API_BASE + "/students/lookup",
+                    {
+                        method: "POST",
+                        headers: {
+                            "Accept": "application/json",
+                            "Content-Type": "application/json"
+                        },
+                        body: JSON.stringify({
+                            name: name,
+                            father_name: father,
+                            phone: phone
+                        })
+                    }
                 );
+
+                if (response.ok) {
+                    const saved = await response.json();
+                    let photoData = "";
+                    if (saved.photo_path) {
+                        try {
+                            const photoResponse = await fetch(
+                                "http://127.0.0.1:8000/storage/" + saved.photo_path
+                            );
+                            if (photoResponse.ok) {
+                                const blob = await photoResponse.blob();
+                                photoData = await new Promise(resolve => {
+                                    const reader = new FileReader();
+                                    reader.onload = () => resolve(reader.result);
+                                    reader.onerror = () => resolve("");
+                                    reader.readAsDataURL(blob);
+                                });
+                            }
+                        } catch (e) {}
+                    }
+                    student = mapApiStudent(saved, photoData);
+                    lastLookupStudent = student;
+                }
+
+            } catch (error) {
+                console.error(error);
+            }
 
             const result =
                 document.getElementById(
@@ -1342,10 +1444,13 @@ function setupStudentLogin() {
 function showIDCardById(id) {
 
     const student =
-        getStudents().find(
-            item =>
-                item.id === id
-        );
+        lastLookupStudent &&
+        lastLookupStudent.id === id
+            ? lastLookupStudent
+            : getStudents().find(
+                item =>
+                    item.id === id
+            );
 
     if (student) {
         showIDCard(student);
@@ -1955,6 +2060,11 @@ function openClassUpdates(
 
             </div>
 
+            <div class="form-group">
+                <label>Phone Number</label>
+                <input type="tel" id="verifyStudentPhone" placeholder="03XXXXXXXXX" required>
+            </div>
+
             <button
                 type="submit"
                 class="btn btn-primary"
@@ -1995,7 +2105,7 @@ function openClassUpdates(
 }
 
 
-function verifyClassStudent(
+async function verifyClassStudent(
     clickedClass
 ) {
 
@@ -2009,21 +2119,13 @@ function verifyClassStudent(
             "verifyFatherName"
         )?.value.trim();
 
-    const students =
-        getStudents();
+    const phone =
+        document.getElementById(
+            "verifyStudentPhone"
+        )?.value.trim();
 
     const student =
-        students.find(item =>
-
-            item.name.toLowerCase() ===
-            name.toLowerCase()
-
-            &&
-
-            item.father.toLowerCase() ===
-            father.toLowerCase()
-
-        );
+        await lookupStudentFromApi(name, father, phone);
 
     const message =
         document.getElementById(
@@ -2326,73 +2428,78 @@ function renderClassUpdateList(
    ADMIN LOGIN
 ============================================================ */
 
-function adminLogin() {
+let apiStudents = [];
 
-    const password =
-        document.getElementById(
-            "adminPassword"
-        )?.value;
-
-    const error =
-        document.getElementById(
-            "loginError"
-        );
-
-    if (
-        password !==
-        ADMIN_PASSWORD
-    ) {
-
-        if (error) {
-
-            error.textContent =
-                "Incorrect admin password.";
-
-            error.classList.add(
-                "show"
-            );
-
-        }
-
-        return;
-
-    }
-
-    sessionStorage.setItem(
-        "tcmaAdmin",
-        "true"
-    );
-
-    if (error) {
-        error.classList.remove(
-            "show"
-        );
-    }
-
-    checkAdminPage();
-
+function adminToken() {
+    return sessionStorage.getItem("tcmaAdminToken") || "";
 }
 
+function ensureAdminEmailField() {
+    const passwordInput = document.getElementById("adminPassword");
+    if (!passwordInput || document.getElementById("adminEmail")) return;
+    const emailInput = document.createElement("input");
+    emailInput.type = "email";
+    emailInput.id = "adminEmail";
+    emailInput.placeholder = "Admin email";
+    emailInput.className = passwordInput.className;
+    emailInput.style.marginBottom = "12px";
+    passwordInput.parentNode.insertBefore(emailInput, passwordInput);
+}
+
+async function adminLogin() {
+    ensureAdminEmailField();
+    const email = document.getElementById("adminEmail")?.value.trim();
+    const password = document.getElementById("adminPassword")?.value;
+    const error = document.getElementById("loginError");
+    try {
+        const response = await fetch(API_BASE + "/login", {
+            method: "POST",
+            headers: {"Accept":"application/json","Content-Type":"application/json"},
+            body: JSON.stringify({email: email, password: password})
+        });
+        if (!response.ok) throw new Error("login failed");
+        const data = await response.json();
+        sessionStorage.setItem("tcmaAdminToken", data.token);
+        sessionStorage.setItem("tcmaAdmin", "true");
+        if (error) error.classList.remove("show");
+        checkAdminPage();
+    } catch (e) {
+        if (error) {
+            error.textContent = "Incorrect email or password. Please try again.";
+            error.classList.add("show");
+        }
+    }
+}
 
 function isAdminLoggedIn() {
-
-    return (
-        sessionStorage.getItem(
-            "tcmaAdmin"
-        ) === "true"
-    );
-
+    return sessionStorage.getItem("tcmaAdmin") === "true" && !!adminToken();
 }
 
-
-function adminLogout() {
-
-    sessionStorage.removeItem(
-        "tcmaAdmin"
-    );
-
+async function adminLogout() {
+    try {
+        await fetch(API_BASE + "/logout", {
+            method: "POST",
+            headers: {"Accept":"application/json","Authorization":"Bearer " + adminToken()}
+        });
+    } catch (e) {}
+    sessionStorage.removeItem("tcmaAdmin");
+    sessionStorage.removeItem("tcmaAdminToken");
     location.reload();
+}
 
+async function loadAdminStudents() {
+    try {
+        const response = await fetch(API_BASE + "/students", {
+            headers: {"Accept":"application/json","Authorization":"Bearer " + adminToken()}
+        });
+        if (!response.ok) throw new Error("load failed");
+        const data = await response.json();
+        apiStudents = data.map(item => mapApiStudent(item));
+    } catch (e) {
+        apiStudents = [];
+    }
+    displayStudents(apiStudents);
+    updateStats();
 }
 
 
@@ -2425,6 +2532,8 @@ function checkAdminPage() {
         return;
     }
 
+    ensureAdminEmailField();
+
     if (!isAdminLoggedIn()) {
 
         loginSection.classList.remove(
@@ -2449,9 +2558,7 @@ function checkAdminPage() {
 
     updateStats();
 
-    displayStudents(
-        getStudents()
-    );
+    loadAdminStudents();
 
     renderAdminSavedUpdates();
 
@@ -2477,7 +2584,7 @@ function checkAdminPage() {
 function updateStats() {
 
     const students =
-        getStudents();
+        apiStudents;
 
     const updates =
         getClassUpdates();
@@ -2548,7 +2655,7 @@ function openAdminCategory(
 
     if (!isAdminLoggedIn()) {
 
-        alert(
+        showToast(
             "Please login as admin first."
         );
 
@@ -2622,11 +2729,11 @@ function closeCategoryEditor() {
    SAVE CLASS UPDATE
 ============================================================ */
 
-function saveClassUpdate() {
+async function saveClassUpdate() {
 
     if (!isAdminLoggedIn()) {
 
-        alert(
+        showToast(
             "Admin login required."
         );
 
@@ -2709,41 +2816,25 @@ function saveClassUpdate() {
 
     }
 
-    const updates =
-        getClassUpdates();
-
-    const update = {
-
-        id:
-            "UPD-" +
-            Date.now() +
-            "-" +
-            Math.floor(
-                Math.random() * 1000
-            ),
-
-        className,
-
-        category,
-
-        subject:
-            subject ||
-            CATEGORY_NAMES[category],
-
-        details,
-
-        date,
-
-        createdAt:
-            new Date().toISOString()
-
-    };
-
-    updates.push(update);
-
-    saveClassUpdates(
-        updates
-    );
+    try {
+        const response = await fetch(API_BASE + "/class-updates", {
+            method: "POST",
+            headers: {"Accept":"application/json","Content-Type":"application/json","Authorization":"Bearer " + adminToken()},
+            body: JSON.stringify({
+                class_name: className,
+                category: category,
+                subject: subject || CATEGORY_NAMES[category],
+                details: details,
+                update_date: date
+            })
+        });
+        if (!response.ok) throw new Error("save failed");
+        const saved = await response.json();
+        apiClassUpdates.unshift(mapApiClassUpdate(saved));
+    } catch (e) {
+        showAdminMessage("Could not save the update. Please check the backend and try again.", "error");
+        return;
+    }
 
     const subjectInput =
         document.getElementById(
@@ -2943,37 +3034,24 @@ function renderAdminSavedUpdates() {
 }
 
 
-function deleteClassUpdate(id) {
-
-    if (!isAdminLoggedIn()) {
+async function deleteClassUpdate(id) {
+    if (!isAdminLoggedIn()) return;
+    if (!(await showConfirmModal("This update will be permanently removed."))) return;
+    try {
+        const response = await fetch(API_BASE + "/class-updates/" + id, {
+            method: "DELETE",
+            headers: {"Accept":"application/json","Authorization":"Bearer " + adminToken()}
+        });
+        if (!response.ok) throw new Error("delete failed");
+        apiClassUpdates = apiClassUpdates.filter(item => item.id !== String(id));
+    } catch (e) {
+        showToast("Could not delete the update. Please check the backend and try again.");
         return;
     }
-
-    if (
-        !confirm(
-            "Remove this update?"
-        )
-    ) {
-        return;
-    }
-
-    const updates =
-        getClassUpdates()
-            .filter(
-                item =>
-                    item.id !== id
-            );
-
-    saveClassUpdates(
-        updates
-    );
-
     renderAdminSavedUpdates();
-
     searchAdminDiary();
-
     updateStats();
-
+    showToast("Update deleted successfully.", "success");
 }
 
 
@@ -3435,7 +3513,7 @@ function searchStudents() {
         .toLowerCase() || "";
 
     const students =
-        getStudents();
+        apiStudents;
 
     if (!query) {
 
@@ -3484,7 +3562,7 @@ function clearStudentSearch() {
     }
 
     displayStudents(
-        getStudents()
+        apiStudents
     );
 
 }
@@ -3500,7 +3578,7 @@ function filterStudents() {
 function viewStudent(id) {
 
     const student =
-        getStudents().find(
+        apiStudents.find(
             item =>
                 item.id === id
         );
@@ -3512,75 +3590,49 @@ function viewStudent(id) {
 }
 
 
-function deleteStudent(id) {
-
-    if (!isAdminLoggedIn()) {
-        return;
+async function deleteStudent(id) {
+    if (!isAdminLoggedIn()) return;
+    if (!(await showConfirmModal("This student record will be permanently deleted."))) return;
+    const student = apiStudents.find(item => item.id === id);
+    if (!student || !student.dbId) return;
+    try {
+        const response = await fetch(API_BASE + "/students/" + student.dbId, {
+            method: "DELETE",
+            headers: {"Accept":"application/json","Authorization":"Bearer " + adminToken()}
+        });
+        if (!response.ok) throw new Error("delete failed");
+        apiStudents = apiStudents.filter(item => item.id !== id);
+        displayStudents(apiStudents);
+        updateStats();
+        showToast("Student deleted successfully.", "success");
+    } catch (e) {
+        showToast("Could not delete the student. Please check the backend and try again.");
     }
-
-    if (
-        !confirm(
-            "Delete this student record?"
-        )
-    ) {
-        return;
-    }
-
-    const students =
-        getStudents()
-            .filter(
-                student =>
-                    student.id !== id
-            );
-
-    saveStudents(
-        students
-    );
-
-    displayStudents(
-        students
-    );
-
-    updateStats();
-
 }
 
 
-function clearAllStudents() {
-
-    if (!isAdminLoggedIn()) {
-        return;
+async function clearAllStudents() {
+    if (!isAdminLoggedIn()) return;
+    if (!apiStudents.length) { showToast("There are no student records."); return; }
+    if (!(await showConfirmModal("ALL student records will be permanently deleted. This cannot be undone.", "Delete All"))) return;
+    let deleted = 0;
+    for (const student of [...apiStudents]) {
+        try {
+            const response = await fetch(API_BASE + "/students/" + student.dbId, {
+                method: "DELETE",
+                headers: {"Accept":"application/json","Authorization":"Bearer " + adminToken()}
+            });
+            if (response.ok) deleted++;
+        } catch (e) {}
     }
-
-    const students =
-        getStudents();
-
-    if (!students.length) {
-
-        alert(
-            "There are no student records."
-        );
-
-        return;
-
+    await loadAdminStudents();
+    if (deleted > 0 && apiStudents.length === 0) {
+        showToast("All students deleted successfully.", "success");
+    } else if (deleted > 0) {
+        showToast(deleted + " students deleted. Some records could not be deleted.");
+    } else {
+        showToast("Could not delete students. Please check the backend and try again.");
     }
-
-    if (
-        !confirm(
-            "Are you sure you want to delete ALL student records?"
-        )
-    ) {
-        return;
-    }
-
-    localStorage.removeItem(
-        STORAGE.students
-    );
-
-    displayStudents([]);
-
-    updateStats();
-
 }
 
 
@@ -3734,7 +3786,7 @@ function searchAdminTimetable() {
 
     if (!isAdminLoggedIn()) {
 
-        alert(
+        showToast(
             "Admin login required."
         );
 
@@ -3933,7 +3985,7 @@ function editAdminTimetable(
 
     if (!isAdminLoggedIn()) {
 
-        alert(
+        showToast(
             "Admin login required."
         );
 
@@ -4131,13 +4183,13 @@ function editAdminTimetable(
 }
 
 
-function saveAdminTimetable(
+async function saveAdminTimetable(
     className
 ) {
 
     if (!isAdminLoggedIn()) {
 
-        alert(
+        showToast(
             "Admin login required."
         );
 
@@ -4186,6 +4238,13 @@ function saveAdminTimetable(
         timetable
     );
 
+    try {
+        await saveTimetableToApi(className, timetable);
+    } catch (e) {
+        showToast("Could not save the timetable. Please check the backend and try again.");
+        return;
+    }
+
     const message =
         document.getElementById(
             "adminTimetableMessage"
@@ -4218,7 +4277,7 @@ function saveAdminTimetable(
 }
 
 
-function resetAdminTimetable(
+async function resetAdminTimetable(
     className
 ) {
 
@@ -4226,11 +4285,7 @@ function resetAdminTimetable(
         return;
     }
 
-    if (
-        !confirm(
-            `Reset ${className} timetable to the default timetable?`
-        )
-    ) {
+    if (!(await showConfirmModal(`Reset the ${className} timetable to the default timetable?`, "Reset"))) {
         return;
     }
 
@@ -4238,6 +4293,13 @@ function resetAdminTimetable(
         className,
         cloneDefaultTimetable()
     );
+
+    try {
+        await saveTimetableToApi(className, cloneDefaultTimetable());
+    } catch (e) {
+        showToast("Could not reset the timetable. Please check the backend and try again.");
+        return;
+    }
 
     const message =
         document.getElementById(
@@ -4413,6 +4475,18 @@ function cleanName(value) {
 }
 
 
+async function lookupStudentFromApi(name, father, phone) {
+    try {
+        const response = await fetch(API_BASE + "/students/lookup", {
+            method: "POST",
+            headers: {"Accept":"application/json","Content-Type":"application/json"},
+            body: JSON.stringify({name: name, father_name: father, phone: phone})
+        });
+        if (!response.ok) return null;
+        return mapApiStudent(await response.json());
+    } catch (e) { return null; }
+}
+
 function findStudentByName(name, father) {
 
     return getStudents().find(item =>
@@ -4507,7 +4581,16 @@ function setupStudentVerification() {
         return;
     }
 
-    form.addEventListener("submit", function (event) {
+    if (!document.getElementById("tcmaVerifyStudentPhone")) {
+        const phoneGroup = document.createElement("div");
+        phoneGroup.className = "form-group";
+        phoneGroup.innerHTML = '<label>Phone Number *</label><input type="tel" id="tcmaVerifyStudentPhone" placeholder="03XXXXXXXXX" required>';
+        const submitButton = form.querySelector('button[type="submit"]');
+        if (submitButton) form.insertBefore(phoneGroup, submitButton);
+        else form.appendChild(phoneGroup);
+    }
+
+    form.addEventListener("submit", async function (event) {
 
         event.preventDefault();
 
@@ -4519,11 +4602,15 @@ function setupStudentVerification() {
             document.getElementById("tcmaVerifyFatherName")
                 .value.trim();
 
-        if (!name || !father) {
+        const phone =
+            document.getElementById("tcmaVerifyStudentPhone")
+                ?.value.trim();
+
+        if (!name || !father || !phone) {
 
             showFormMessage(
                 "tcmaVerificationMessage",
-                "Please enter student and father name.",
+                "Please enter student name, father name and phone number.",
                 "error"
             );
 
@@ -4532,7 +4619,7 @@ function setupStudentVerification() {
         }
 
         const student =
-            findStudentByName(name, father);
+            await lookupStudentFromApi(name, father, phone);
 
         if (student) {
 
@@ -4625,6 +4712,8 @@ document.addEventListener(
         setupCampusSelector();
 
         setupAdmissionForm();
+        loadClassUpdatesFromApi();
+        loadTimetablesFromApi();
 
         setupStudentLogin();
 
