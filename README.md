@@ -2,6 +2,8 @@
 
 A full-stack school management system with student admissions, digital ID cards, and an admin panel. The frontend is built with HTML, CSS and JavaScript, and the backend is a Laravel + MySQL REST API.
 
+**Live demo:** https://tcma-school.netlify.app
+
 ## Features
 
 - **Student admission** — admission form saves the student record and photo to the database through the API
@@ -47,7 +49,7 @@ A full-stack school management system with student admissions, digital ID cards,
 | POST | `/api/logout` | Admin logout |
 | GET | `/api/students` | List students (admin) |
 | GET | `/api/class-updates` | List class updates |
-| GET | `/api/timetable` | Get timetable |
+| GET | `/api/timetables` | Get timetable |
 
 ## Team
 

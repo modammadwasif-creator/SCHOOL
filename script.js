@@ -2,7 +2,9 @@
    TCMA - COMPLETE SHARED JAVASCRIPT
    Student Portal + Admin + Class Timetable
 ============================================================ */
-const API_BASE = "http://127.0.0.1:8000/api";
+const IS_LOCAL = ["localhost", "127.0.0.1"].includes(window.location.hostname);
+const API_BASE = IS_LOCAL ? "http://127.0.0.1:8000/api" : "https://dukaan-pro.alwaysdata.net/school/api";
+const STORAGE_BASE = IS_LOCAL ? "http://127.0.0.1:8000/storage/" : "https://dukaan-pro.alwaysdata.net/school/storage/";
 
 function showToast(message, type = "error") {
     let box = document.getElementById("tcmaToastBox");
@@ -695,7 +697,7 @@ function mapApiStudent(saved, photo = "") {
         phone: saved.phone || "",
         message: saved.message || "",
         photo: photo || (saved.photo_path
-            ? "http://127.0.0.1:8000/storage/" + saved.photo_path
+            ? STORAGE_BASE + saved.photo_path
             : ""),
         date: saved.admission_date || new Date().toISOString(),
         announcements: [],
@@ -1330,7 +1332,7 @@ function setupStudentLogin() {
                     if (saved.photo_path) {
                         try {
                             const photoResponse = await fetch(
-                                "http://127.0.0.1:8000/storage/" + saved.photo_path
+                                STORAGE_BASE + saved.photo_path
                             );
                             if (photoResponse.ok) {
                                 const blob = await photoResponse.blob();
@@ -2509,10 +2511,12 @@ async function loadAdminStudents() {
 
 function checkAdminPage() {
 
+    const pagePath =
+        location.pathname.toLowerCase();
+
     const isAdminPage =
-        location.pathname
-            .toLowerCase()
-            .endsWith("admin.html");
+        pagePath.endsWith("admin.html") ||
+        pagePath.endsWith("/admin");
 
     if (!isAdminPage) {
         return;
